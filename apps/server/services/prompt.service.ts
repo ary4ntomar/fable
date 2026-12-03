@@ -1,4 +1,3 @@
-
 export const CLASSIC_HEADSHOT_PROMPT = `
 Create a photorealistic, premium CLASSIC CORPORATE HEADSHOT using the provided reference photograph.
 

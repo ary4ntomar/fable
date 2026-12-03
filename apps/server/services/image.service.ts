@@ -6,47 +6,41 @@ const ai = new GoogleGenAI({
   apiKey: env.GEMINI_API_KEY,
 });
 
-export async function createImage (
-  userPrompt: string, //what kind of image to generate
-  imageUrl: string,  //where to save generated image
-):Promise<Buffer> {
-  const imageResponse = await axios.get(imageUrl, {  // download the image from imageUrl , get it as a raw binary data , not json/text.
+export async function createImage(
+  userPrompt: string,
+  imageUrl: string,
+): Promise<Buffer> {
+  const imageResponse = await axios.get(imageUrl, {
     responseType: "arraybuffer",
   });
+  const base64Image = Buffer.from(imageResponse.data).toString("base64");
+  const headerContentType = imageResponse.headers["content-type"];
 
-  // why arraybuffer ? -- because an image is not normal text , it is a binary data , normal API response is in JSON , but img response is in binary bytes so we explictely tell axios to give raw image bytes.
-
-  const base64Image = Buffer.from(imageResponse.data).toString("base64"); //  Convert raw image bytes into base64 string because Gemini receives inline image data as base64.
-
-  //why ?? - because APIs often cannot receive raw image bytes directly inside JSON. so image bytes are encoded into a string format called base64.
-
-  const headerContentType = imageResponse.headers["content-type"]; // read what type of image we download.
-
-  const mimeType =                                  // if content type is string, use it . if it is an array , use first value . if nothing exists , fallback to image/png.
+  const mimeType =
     typeof headerContentType === "string"
       ? headerContentType
       : Array.isArray(headerContentType)
-      ? headerContentType[0] ?? "image/png"
-      : "image/png";
+        ? (headerContentType[0] ?? "image/png")
+        : "image/png";
 
-  const prompt = [  //build gemini prompt , send gemini two things : text instruction and image data
+  const contents = [
     {
-      text: userPrompt,  //text data
+      text: userPrompt,
     },
     {
-      inlineData: {    //img data
+      inlineData: {
         mimeType,
         data: base64Image,
       },
     },
-  ] as any;
+  ];
 
-  const response = await ai.models.generateContent({  //call gemini , ask gemini img model to generate content using our prompt
+  const response = await ai.models.generateContent({
     model: "gemini-3.1-flash-image",
-    contents: prompt,
+    contents,
   });
 
-  const parts = response.candidates?.[0]?.content?.parts;  // Gemini may return text and/or image parts. We read the first candidate's parts.
+  const parts = response.candidates?.[0]?.content?.parts;
 
   if (!parts) {
     throw new Error("Image generation failed: no parts returned");
@@ -58,31 +52,11 @@ export async function createImage (
     }
 
     if (part.inlineData?.data) {
-      const imageData = part.inlineData.data;                 // convert generated base64 image back to file
+      const imageData = part.inlineData.data;
       const buffer = Buffer.from(imageData, "base64");
-      return buffer ;
-    }  
+      return buffer;
+    }
+  }
+
+  throw new Error("Image generation failed: no image returned");
 }
-
- throw new Error("Image generation failed: no image returned");
-
-}
-
-
-  // 1. Download image from imageUrl
-
-  // 2. Convert image to base64
-
-  // 3. Send prompt + base64 image to Gemini
-
-  // 4. Extract generated image from response
-
-  // 5. Save generated image to r2
-
-  // 6. Return r2
-  
-
-// arraybuffer → get image as raw bytes
-// Buffer → convert between bytes and base64
-// candidates/content/parts → Gemini response structure
-// inlineData.data → generated image base64

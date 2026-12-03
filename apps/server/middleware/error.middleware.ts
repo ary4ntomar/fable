@@ -1,27 +1,29 @@
-import type { Request , Response , NextFunction} from "express";
+import type { Request, Response, NextFunction } from "express";
 
-export function errorHandler (
-    err : any,
-    req : Request,
-    res : Response,
-    next : NextFunction
+export function errorHandler(
+  err: any,
+  _req: Request,
+  res: Response,
+  next: NextFunction,
 ) {
+  //safety-switch
+  if (res.headersSent) {
+    return next(err);
+  }
 
-    //safety-switch
-    if(res.headersSent){
-        return next(err);
-    }
+  // smart status and msg
+  const statusCode = typeof err?.statusCode === "number" ? err.statusCode : 500;
+  const message =
+    statusCode === 500
+      ? "Internal Server Error"
+      : err?.message || "Something went wrong";
 
-   // smart status and msg
-   const statusCode = err.statusCode || 500 ;
-   const message = err.message || "Internal Server Error";
- 
-  // prinit to your terminal 
-   console.error(err);
-  
-  // send the clean answer to the user 
+  // prinit to your terminal
+  console.error(err);
 
-    res.status(statusCode).json({
-        message:message,
-    });     
+  // send the clean answer to the user
+
+  res.status(statusCode).json({
+    message: message,
+  });
 }

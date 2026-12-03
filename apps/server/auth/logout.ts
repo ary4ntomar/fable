@@ -1,41 +1,42 @@
-import express from "express";
+import { Router } from "express";
 import { createHash } from "node:crypto";
-import { prisma } from '../database/db';
+import { prisma } from "../database/db";
+import { env } from "../config/env";
 
-export const logoutRoute = express();
+export const logoutRoute = Router();
 
-logoutRoute.post("/logout", async (req,res)=>{
-     
-     const refreshToken  = req.cookies.refreshToken ;
-      
-     if(refreshToken){
-        const tokenHash = createHash("sha256")
-       .update(refreshToken)
-       .digest("hex")
+logoutRoute.post("/logout", async (req, res, next) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
 
-     await prisma.refreshToken.updateMany({
-         where: {
-            tokenHash,
-            revokedAt : null
-         }, 
-         data: {
-            revokedAt: new Date()
-         }
-      })
-    };
+    if (refreshToken) {
+      const tokenHash = createHash("sha256").update(refreshToken).digest("hex");
 
+      await prisma.refreshToken.updateMany({
+        where: {
+          tokenHash,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+    }
+
+    const isProd = env.NODE_ENV === "production";
     const cookieOptions = {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax" as const,
+      secure: isProd,
+      sameSite: (isProd ? "none" : "lax") as "none" | "lax",
       path: "/",
     };
+    res.clearCookie("refreshToken", cookieOptions);
+    res.clearCookie("accessToken", cookieOptions);
 
-     res.clearCookie("refreshToken" , cookieOptions);
-     res.clearCookie("accessToken" , cookieOptions);
-
-
-     return res.status(200).json({
-        message:"Logout Successfull"
-     })
-})
+    return res.status(200).json({
+      message: "Logout Successful",
+    });
+  } catch (err) {
+    next(err);
+  }
+});

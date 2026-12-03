@@ -127,10 +127,10 @@ export default function Avatar() {
         </div>
       </header>
 
-      <main className="grid grid-cols-1 gap-5 p-4 sm:p-6 lg:grid-cols-[350px_minmax(0,1fr)] lg:items-start">
+      <main className="grid grid-cols-1 gap-5 p-4 sm:p-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
 
         {/* LEFT PANEL */}
-        <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4  sm:p-5">
 
           <div>
             <h2 className="text-base font-semibold text-accent">
@@ -142,7 +142,7 @@ export default function Avatar() {
           </div>
 
           {/* Reference Image Upload */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 h-41">
             <span className="text-xs font-medium text-foreground">
               Reference photo
             </span>
@@ -277,7 +277,7 @@ export default function Avatar() {
             type="button"
             onClick={handleGenerate}
             disabled={!file || !avatarName.trim() || avatarMutation.isPending}
-            className="mt-1 w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-background transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-background transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {avatarMutation.isPending
               ? "Generating headshots..."
@@ -319,7 +319,7 @@ export default function Avatar() {
                 key={index}
                 className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background"
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-background/70">
+                <div className="relative aspect-[3/4] w-full  overflow-hidden bg-background/70">
 
                   {avatarMutation.isPending ? (
                     <div className="flex h-full flex-col items-center justify-center gap-3">

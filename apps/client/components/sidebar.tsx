@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import useLogout from "./logout";
+import { Logout } from "./examples/c-alert-dialog-13";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -125,14 +125,12 @@ export default function AppSidebar() {
 
         {/* Footer */}
         <div className="border-t border-border p-4">
-          <Button
-            variant="ghost"
+          <span
             className="w-full justify-start gap-3 text-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => useLogout()}
           >
-            <LogOut size={19} />
-            Logout
-          </Button>
+          <Logout />
+  
+          </span>
 
           <p className="mt-4 px-3 text-xs text-foreground">
             FABLE © 2026
