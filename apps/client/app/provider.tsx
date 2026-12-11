@@ -1,15 +1,15 @@
-'use client'
+"use client";
 
-import type { ReactNode } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-let browserQueryClient: QueryClient | undefined
+let browserQueryClient: QueryClient | undefined;
 
 function getQueryClient() {
   // Keep server requests isolated and preserve the browser cache across renders.
-  if (typeof window === 'undefined') return new QueryClient()
-  browserQueryClient ??= new QueryClient()
-  return browserQueryClient
+  if (typeof window === "undefined") return new QueryClient();
+  browserQueryClient ??= new QueryClient();
+  return browserQueryClient;
 }
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -17,5 +17,5 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={getQueryClient()}>
       {children}
     </QueryClientProvider>
-  )
+  );
 }

@@ -6,14 +6,13 @@ import {
   Video,
   Image,
   Clapperboard,
-  LogOut,
   Sparkles,
 } from "lucide-react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Logout } from "./examples/c-alert-dialog-13";
+import { Logout } from "./Logout/logout";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -26,7 +25,6 @@ import {
 } from "@/components/ui/sheet";
 
 const navigation = [
- 
   {
     name: "Avatar Studio",
     href: "/avatars",
@@ -125,16 +123,11 @@ export default function AppSidebar() {
 
         {/* Footer */}
         <div className="border-t border-border p-4">
-          <span
-            className="w-full justify-start gap-3 text-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-          >
-          <Logout />
-  
+          <span className="w-full justify-start gap-3 text-foreground transition-colors hover:bg-destructive/10 hover:text-destructive">
+            <Logout />
           </span>
 
-          <p className="mt-4 px-3 text-xs text-foreground">
-            FABLE © 2026
-          </p>
+          <p className="mt-4 px-3 text-xs text-foreground">FABLE © 2026</p>
         </div>
       </SheetContent>
     </Sheet>

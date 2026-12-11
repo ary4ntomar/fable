@@ -36,10 +36,10 @@ app.use("/api/v1", authRouter);
 app.use("/api/v1", avatarRouter);
 
 //video genrnation + auto save route
-app.use("/api/v1/", videoRouter);
+app.use("/api/v1", videoRouter);
 
 // view generated image hisotry
-app.use("/api/v1/", myAvatar);
+app.use("/api/v1", myAvatar);
 
 // view generated video history
 app.use("/api/v1", myVideo);

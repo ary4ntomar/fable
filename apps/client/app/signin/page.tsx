@@ -1,4 +1,4 @@
-import { SigninForm } from "@/components/login-form"
+import { SigninForm } from "@/components/Signin/signin";
 
 export default function Page() {
   return (
@@ -7,5 +7,5 @@ export default function Page() {
         <SigninForm />
       </div>
     </div>
-  )
+  );
 }

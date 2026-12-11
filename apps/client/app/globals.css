@@ -3,13 +3,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme{
-    --font-sans: var(--font-inter);
-     --font-display: var(--font-playfair);
-     --color-background: #10100F;
-     --color-surface: #191918;
-     --color-foreground:#F3F0E9;
-     --color-muted:#A7A39B;
-     --color-accent:#C7A77A;
-     --color-border:#302E2A;
+@theme {
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-playfair);
+  --color-background: #10100f;
+  --color-surface: #191918;
+  --color-foreground: #f3f0e9;
+  --color-muted: #a7a39b;
+  --color-accent: #c7a77a;
+  --color-border: #302e2a;
 }

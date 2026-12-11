@@ -3,26 +3,15 @@
 import { useState } from "react";
 import AppSidebar from "@/components/sidebar";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
-
-interface Avatar {
-  avatarId: string;
-  name: string;
-  images: string[];
-}
+import { Avatar } from "@/validation/myAvatar";
+import { getAvatars } from "@/services/myAvatar.service";
 
 export default function MyAvatar() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   const { data: avatars = [], isLoading } = useQuery({
     queryKey: ["avatars"],
-    queryFn: async () => {
-      const res = await axios.get("http://localhost:3001/api/v1/avatars", {
-        withCredentials: true,
-      });
-
-      return res.data.avatars ?? [];
-    },
+    queryFn: getAvatars,
   });
 
   const images = avatars.flatMap((avatar: Avatar) =>
@@ -30,7 +19,7 @@ export default function MyAvatar() {
       url,
       name: avatar.name,
       id: `${avatar.avatarId}-${index}`,
-    }))
+    })),
   );
 
   if (isLoading) {
@@ -45,7 +34,6 @@ export default function MyAvatar() {
 
   return (
     <section className="min-h-screen w-full bg-background text-foreground">
-
       {/* Header */}
       <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-5 sm:px-8">
         <span className="text-accent hover:white">
@@ -65,12 +53,9 @@ export default function MyAvatar() {
 
       {/* Avatar Section */}
       <main className="p-4 sm:p-6 lg:p-8">
-
         {images.length === 0 ? (
           <div className="flex min-h-[60vh] flex-col items-center justify-center rounded-2xl border border-dashed border-muted bg-surface px-5 text-center">
-            <h2 className="text-xl font-semibold">
-              No avatars yet
-            </h2>
+            <h2 className="text-xl font-semibold">No avatars yet</h2>
 
             <p className="mt-2 text-sm text-muted-foreground">
               Your generated avatars will appear here.
@@ -78,7 +63,6 @@ export default function MyAvatar() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-
             {images.map((image: { url: string; name: string; id: string }) => (
               <AvatarCard
                 key={image.id}
@@ -87,10 +71,8 @@ export default function MyAvatar() {
                 onPreview={() => setSelectedImage(image.url)}
               />
             ))}
-
           </div>
         )}
-
       </main>
 
       {/* Image Preview */}
@@ -114,7 +96,6 @@ export default function MyAvatar() {
           />
         </div>
       )}
-
     </section>
   );
 }
@@ -131,7 +112,6 @@ function AvatarCard({
 }) {
   return (
     <div className="group overflow-hidden rounded-2xl border border-border bg-background transition duration-200 hover:border-accent/60 hover:shadow-lg">
-
       <button
         onClick={onPreview}
         className="block w-full overflow-hidden bg-surface"
@@ -145,10 +125,7 @@ function AvatarCard({
       </button>
 
       <div className="flex items-center justify-between border-t border-border px-4 py-3">
-
-        <p className="truncate text-sm font-medium text-accent">
-          {name}
-        </p>
+        <p className="truncate text-sm font-medium text-accent">{name}</p>
 
         <button
           onClick={onPreview}
@@ -156,7 +133,6 @@ function AvatarCard({
         >
           Preview
         </button>
-
       </div>
     </div>
   );
