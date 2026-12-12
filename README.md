@@ -13,9 +13,7 @@ The main application workflows are implemented. Development continues with impro
 **[Open Fable — Live Demo](https://fable-ai-studio.vercel.app/)**
 
 
-
-https://github.com/user-attachments/assets/3d9b03ce-2f7f-4129-96db-a96e1635c3bc
-
+https://github.com/user-attachments/assets/a10a7144-862b-4a49-977f-3f37fb806041
 
 
 The live application provides access to the Fable interface. Availability of new AI generations depends on whether the required provider credentials are enabled on the backend.
