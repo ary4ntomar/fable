@@ -58,60 +58,46 @@ The application follows a client-server architecture. The Next.js frontend commu
 
 ```mermaid
 flowchart TD
-    USER["User"] --> FE["Next.js Frontend"]
-    FE -->|"Axios + HTTP-only cookies"| API["Express REST API"]
+    A["User"] --> B["Next.js Frontend"]
+    B --> C["Express Backend"]
 
-    API --> PUBLIC["Public Routes<br/>Health, Signup, Signin"]
-    API --> SESSION["Session Routes<br/>Refresh, Logout"]
-    API --> AUTH["Authentication Middleware"]
-    
-    AUTH --> ROUTES["Protected API Routes"]
+    C --> D["Authentication"]
+    C --> E["Avatar Generation"]
+    C --> F["Video Generation"]
+    C --> G["Saved Media"]
 
-    ROUTES --> AVATAR["Avatar Generation"]
-    ROUTES --> VIDEO["Video Generation"]
-    ROUTES --> LIBRARY["My Avatars / My Videos"]
+    E --> H["Google Gemini API"]
+    H --> I["Generated Avatar Images"]
 
-    subgraph AVATAR_FLOW["Avatar Generation — Gemini"]
-        AVATAR --> MULTER["Multer<br/>Process Uploaded Image"]
-        MULTER --> ORIGINAL["Upload Reference Image"]
-        ORIGINAL --> GEMINI["Google Gemini API"]
-        GEMINI --> HEADSHOTS["Three Generated Headshots"]
-        HEADSHOTS --> AVATAR_R2["Upload Images to R2"]
-        AVATAR_R2 --> AVATAR_RECORD["Save Avatar & Image Records"]
-    end
+    F --> J["OpenRouter API"]
+    J --> K["Generated Video"]
 
-    subgraph VIDEO_FLOW["Video Generation — OpenRouter"]
-        VIDEO --> OWNER["Verify Avatar Ownership"]
-        OWNER --> REFS["Retrieve Avatar Reference Images"]
-        REFS --> SIGNED["Generate Signed Reference URLs"]
-        SIGNED --> OPENROUTER["OpenRouter API"]
-        OPENROUTER --> POLL["Check Generation Status"]
-        POLL --> OUTPUT["Retrieve Generated Video"]
-        OUTPUT --> VIDEO_R2["Upload Video to R2"]
-        VIDEO_R2 --> VIDEO_RECORD["Save Video Record"]
-    end
+    I --> L["Cloudflare R2"]
+    K --> L
 
-    subgraph STORAGE["Data & Media Storage"]
-        DB[("PostgreSQL")]
-        R2[("Cloudflare R2")]
-    end
+    C <--> M[("PostgreSQL")]
 
-    AVATAR_RECORD --> DB
-    VIDEO_RECORD --> DB
-    ORIGINAL --> R2
-    AVATAR_R2 --> R2
-    VIDEO_R2 --> R2
+    G --> M
+    G --> L
 
-    LIBRARY --> DB
-    LIBRARY --> URLS["Generate Signed Media URLs"]
-    URLS --> R2
-    URLS --> API
-
-    AVATAR_RECORD --> API
-    VIDEO_RECORD --> API
-    API --> FE
-    FE --> DISPLAY["Display Avatars & Play Videos"]
+    L --> N["Signed URLs"]
+    M --> C
+    N --> C
+    C --> B
+    B --> O["Display Avatars & Videos"]
 ```
+
+### How the Application Works
+
+1. **Frontend:** Users interact with Fable through the Next.js application.
+2. **Backend:** The frontend sends requests to the Express backend, which handles authentication and application logic.
+3. **Avatar Generation:** The backend sends reference images to Google Gemini and stores the generated headshots in Cloudflare R2.
+4. **Video Generation:** The backend retrieves the selected avatar's reference images and sends them with the user's prompt to OpenRouter.
+5. **Database:** PostgreSQL stores user information, avatar records, generated video records, and refresh-token records through Prisma.
+6. **Media Storage:** Cloudflare R2 stores uploaded images and generated media. The backend creates signed URLs when the frontend needs to access them.
+7. **Frontend Response:** The backend returns the required data and media URLs so users can view their avatars and play generated videos.
+```
+
 
 ### Avatar Generation
 
