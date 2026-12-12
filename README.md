@@ -1,35 +1,37 @@
-# Fable — Autonomous Media generation studio
+# Fable — Autonomous Media Generation Studio
 
-**Fable** is a full-stack AI application for creating personalized avatars and generating videos from them. Users upload a reference image, generate three professional avatar headshots, select a saved avatar, and turn it into a video using a text prompt.
+Fable is a full-stack AI application that turns reference images into personalized AI avatars and uses those avatars to generate videos from text prompts.
 
-The application connects AI generation services with a persistent media library, user authentication, and cloud storage.
+Users can upload a single reference image, generate three professional avatar headshots, manage their generated avatars, and use them as visual references for AI video generation.
 
-> **Status:** Core functionality is implemented. Fable is actively maintained, with continued improvements to the application and deployment.
+**Project Status:** Core functionality complete · Active development
 
-## Demo
+The main application workflows are implemented. Development continues with improvements to reliability, user experience, and deployment.
 
-<!-- Add the recorded end-to-end walkthrough here after deployment. -->
+## Live Application
 
-The walkthrough will cover authentication, avatar creation, video generation, and accessing previously generated media.
+**[Open Fable — Live Demo](https://fable-ai-studio.vercel.app/)**
+
+The live application provides access to the Fable interface. Availability of new AI generations depends on whether the required provider credentials are enabled on the backend.
 
 ## Features
 
 | Feature | Description |
 |---|---|
-| **Authentication** | Signup, signin, JWT access and refresh tokens, HTTP-only cookies, and logout. |
-| **Avatar Studio** | Upload one reference image and generate three professional AI headshots using Gemini. |
+| **Authentication** | User signup, signin, JWT access and refresh tokens, HTTP-only cookies, and logout. |
+| **Avatar Studio** | Upload a reference image and generate three professional AI headshots using Google Gemini. |
 | **My Avatars** | Browse previously generated avatars and their associated images. |
-| **Video Studio** | Select a saved avatar and submit a prompt to generate an AI video through OpenRouter. |
+| **Video Studio** | Select a saved avatar and generate a video from a text prompt through OpenRouter. |
 | **My Videos** | Browse and play previously generated videos. |
-| **Media Storage** | Store images and videos in Cloudflare R2 and access them through temporary signed URLs. |
-| **User Data Isolation** | Retrieve avatar and video records belonging to the authenticated user. |
+| **Private Media Storage** | Store images and videos in Cloudflare R2 and access them through temporary signed URLs. |
+| **User Data Isolation** | Protect user-specific resources through authentication and ownership checks. |
 
 ## Tech Stack
 
-| Layer | Technologies |
+| Category | Technologies |
 |---|---|
 | Frontend | Next.js, React, TypeScript |
-| UI | Tailwind CSS, shadcn/ui, Lucide React |
+| UI & Styling | Tailwind CSS, shadcn/ui, Lucide React |
 | Backend | Bun, Express.js, TypeScript |
 | Database | PostgreSQL |
 | ORM | Prisma |
@@ -39,73 +41,129 @@ The walkthrough will cover authentication, avatar creation, video generation, an
 | Image Generation | Google Gemini API |
 | Video Generation | OpenRouter API |
 | Object Storage | Cloudflare R2 |
-| API Client | Axios |
-| Server State | TanStack Query |
+| API Communication | Axios |
+| Server State Management | TanStack Query |
 
-## How Fable Works
+## System Architecture
 
-Fable separates application logic, AI generation, database records, and media storage.
+The application follows a client-server architecture. The Next.js frontend communicates with an Express REST API, which handles authentication, request validation, AI generation, database operations, and media storage.
+
+### End-to-End Workflow
+
+```mermaid
+flowchart TD
+    USER["User"] --> FE["Next.js Frontend"]
+    FE -->|"Axios + HTTP-only cookies"| API["Express REST API"]
+
+    API --> PUBLIC["Public Routes<br/>Health, Signup, Signin"]
+    API --> SESSION["Session Routes<br/>Refresh, Logout"]
+    API --> AUTH["Authentication Middleware"]
+    
+    AUTH --> ROUTES["Protected API Routes"]
+
+    ROUTES --> AVATAR["Avatar Generation"]
+    ROUTES --> VIDEO["Video Generation"]
+    ROUTES --> LIBRARY["My Avatars / My Videos"]
+
+    subgraph AVATAR_FLOW["Avatar Generation — Gemini"]
+        AVATAR --> MULTER["Multer<br/>Process Uploaded Image"]
+        MULTER --> ORIGINAL["Upload Reference Image"]
+        ORIGINAL --> GEMINI["Google Gemini API"]
+        GEMINI --> HEADSHOTS["Three Generated Headshots"]
+        HEADSHOTS --> AVATAR_R2["Upload Images to R2"]
+        AVATAR_R2 --> AVATAR_RECORD["Save Avatar & Image Records"]
+    end
+
+    subgraph VIDEO_FLOW["Video Generation — OpenRouter"]
+        VIDEO --> OWNER["Verify Avatar Ownership"]
+        OWNER --> REFS["Retrieve Avatar Reference Images"]
+        REFS --> SIGNED["Generate Signed Reference URLs"]
+        SIGNED --> OPENROUTER["OpenRouter API"]
+        OPENROUTER --> POLL["Check Generation Status"]
+        POLL --> OUTPUT["Retrieve Generated Video"]
+        OUTPUT --> VIDEO_R2["Upload Video to R2"]
+        VIDEO_R2 --> VIDEO_RECORD["Save Video Record"]
+    end
+
+    subgraph STORAGE["Data & Media Storage"]
+        DB[("PostgreSQL")]
+        R2[("Cloudflare R2")]
+    end
+
+    AVATAR_RECORD --> DB
+    VIDEO_RECORD --> DB
+    ORIGINAL --> R2
+    AVATAR_R2 --> R2
+    VIDEO_R2 --> R2
+
+    LIBRARY --> DB
+    LIBRARY --> URLS["Generate Signed Media URLs"]
+    URLS --> R2
+    URLS --> API
+
+    AVATAR_RECORD --> API
+    VIDEO_RECORD --> API
+    API --> FE
+    FE --> DISPLAY["Display Avatars & Play Videos"]
+```
 
 ### Avatar Generation
 
 1. The user uploads a reference image and provides an avatar name.
-2. The frontend submits the image as a multipart request.
-3. The backend uses Multer to process the uploaded file and validates the request.
-4. The original reference image is uploaded to Cloudflare R2.
+2. The frontend sends the image as a multipart request.
+3. Multer processes the uploaded file.
+4. The backend uploads the original reference image to Cloudflare R2.
 5. The Gemini API generates three professional headshots using the reference image.
 6. Generated images are uploaded to R2.
-7. Prisma saves the avatar and its associated image records in PostgreSQL.
+7. Prisma saves the avatar and associated image records in PostgreSQL.
 8. The backend returns the saved avatar information and image access URLs.
-
-The generated headshots become the visual references for subsequent video generation.
 
 ### Video Generation
 
-1. The user selects an existing avatar from My Avatars.
-2. The user enters a prompt describing the desired video.
-3. The frontend sends the avatar ID and prompt to the backend.
-4. The backend verifies that the selected avatar belongs to the authenticated user.
-5. The associated avatar images are retrieved and converted into signed URLs.
-6. The video generation service sends the reference images and prompt through the OpenRouter API.
-7. Once generation completes, the resulting video is retrieved and uploaded to Cloudflare R2.
-8. Prisma saves the generated video record in PostgreSQL.
-9. The frontend receives the video information and playback URL.
+1. The user selects an existing avatar and enters a video prompt.
+2. The frontend submits the avatar ID and prompt.
+3. The backend verifies that the selected avatar belongs to the authenticated user.
+4. The associated avatar images are retrieved from the database.
+5. Signed URLs are generated for the reference images.
+6. The video generation service sends the reference images and prompt through OpenRouter.
+7. The backend checks the generation status until the video is ready.
+8. The generated video is retrieved and uploaded to Cloudflare R2.
+9. Prisma saves the video record in PostgreSQL.
+10. The backend returns the generated video information and playback URL.
 
-## Architecture & Engineering Decisions
+### Retrieving Saved Media
 
-### Authentication
+My Avatars and My Videos retrieve records belonging to the authenticated user. The backend fetches the associated database records, generates fresh signed URLs for stored media, and returns the information to the frontend.
+
+## Key Engineering Decisions
+
+### Authentication & Authorization
 
 Fable uses JWT-based authentication with separate access and refresh tokens.
 
 - Passwords are hashed and verified using bcrypt.
-- Authentication tokens are delivered through HTTP-only cookies.
-- The backend uses authentication middleware to protect user-specific routes.
+- Authentication tokens are managed through HTTP-only cookies.
+- Middleware verifies access tokens before protected routes are executed.
 - Refresh-token records are maintained in PostgreSQL and support revocation.
-- Ownership checks ensure users can access their own avatars and videos.
+- Ownership checks restrict avatar and video access to their respective users.
 
-### Database & Media Storage
+### Database & Object Storage
 
-Fable uses PostgreSQL for application data and Cloudflare R2 for media files.
+PostgreSQL stores application data, while Cloudflare R2 stores uploaded and generated media.
 
-The database maintains records and relationships for:
+The database maintains relationships between users, avatars, avatar images, generated videos, and refresh tokens.
 
-- Users
-- Avatars
-- Avatar images
-- Generated avatar videos
-- Refresh tokens
+Instead of storing the actual media files in PostgreSQL, the application stores their corresponding object-storage references.
 
-Actual image and video files are stored in R2 rather than directly in PostgreSQL. The database maintains the corresponding storage references.
+The backend generates temporary signed URLs when the frontend needs to access stored images or videos. This allows media to remain private without exposing permanent public URLs.
 
-When saved media is requested, the backend generates temporary signed URLs. This avoids exposing permanent public links to stored files.
+### Frontend & API Communication
 
-### Frontend & Backend Communication
+The frontend communicates with the backend REST API through Axios, with credentials enabled for cookie-based authentication.
 
-The Next.js client communicates with the Express REST API through Axios.
+TanStack Query manages server state, including fetching saved avatars, retrieving generated videos, and handling generation requests.
 
-TanStack Query manages server-side data fetching and mutations, including retrieving avatars, retrieving videos, and submitting generation requests.
-
-Zod handles request and form validation, while authentication cookies are included in API requests through Axios credential configuration.
+Zod is used for input validation on the frontend and backend, keeping request data validation close to the application boundaries.
 
 ## Repository Structure
 
@@ -149,51 +207,40 @@ Fable/
 
 ## Deployment & Demo-First Workflow
 
-Fable integrates external AI generation services that can incur usage-based API costs. For a portfolio demonstration, deployment will use a controlled demo-first approach.
+Image and video generation services can incur usage-based API costs. For a portfolio project, Fable follows a controlled demonstration approach.
 
-### Deployment Targets
+### Hosting
 
-| Application | Hosting Platform |
+| Component | Platform |
 |---|---|
 | Frontend | Vercel |
-| Backend | Render |
+| Backend | Render (deployment target) |
 | Database | PostgreSQL |
 | Media Storage | Cloudflare R2 |
 
-### 1. Record an End-to-End Demo
+### Recorded Demonstration
 
-With the required Gemini and OpenRouter API credentials temporarily configured in the backend's Render environment, run and record a complete application walkthrough.
+With the required Gemini and OpenRouter credentials temporarily configured in the backend environment, an end-to-end walkthrough is recorded.
 
-The recording will demonstrate:
+The walkthrough covers authentication, avatar creation, video generation, and accessing previously generated media.
 
-- User signup and signin.
-- Uploading a reference image and generating avatar headshots.
-- Selecting an existing avatar and generating a video.
-- Viewing saved avatars and generated videos.
+The recording is intended to be available through this GitHub README and the application's Watch Demo section.
 
-The recorded walkthrough will be available through this README and the application's **Watch Demo** section.
+### Controlling API Costs
 
-### 2. Disable Paid Generation Credentials
+After recording, active AI generation credentials can be removed from the deployed backend environment when live generation is not required.
 
-After recording, remove the active Gemini and OpenRouter API credentials from the deployed backend environment when live generation is not required.
+This prevents deployed requests from using those removed credentials to make new paid generation calls. Existing database records and previously generated media remain available as long as the database and R2 configuration remain active.
 
-The purpose is to prevent public access to the deployed application from consuming paid generation API usage through those credentials.
+### On-Demand Live Demonstrations
 
-Database and R2 configuration can remain available so existing application records and stored media can still be accessed.
+When a  reviewer requests a live generation demonstration:
 
-### 3. On-Demand Live Demonstrations
-
-For a recruiter or reviewer requesting a live demonstration:
-
-1. Temporarily configure the required AI service credentials on Render.
+1. Temporarily configure the required Gemini and OpenRouter credentials on the Render backend.
 2. Perform the requested generation workflow.
-3. Remove the credentials again after the demonstration.
+3. Remove the credentials after the demonstration.
 
-### 4. Local Testing
-
-The project can also be run locally. Reviewers can provide their own credentials using the environment templates supplied in both the `client/` and `server/` directories.
-
-This provides a way to test the complete application independently of the deployed demo environment.
+Reviewers can also run the project locally using their own credentials and the provided environment templates.
 
 ## Run Locally
 
@@ -212,28 +259,19 @@ git clone <repository-url>
 cd Fable
 ```
 
-### 2. Configure the Backend
+### 2. Set Up the Backend
+
+Open a terminal:
 
 ```bash
 cd server
 bun install
-```
-
-Create the backend environment file:
-
-```bash
 cp .env.example .env
 ```
 
-Fill in the required values for:
+Configure the required database, authentication, Cloudflare R2, Gemini, and OpenRouter environment variables.
 
-- PostgreSQL connection
-- JWT authentication
-- Cloudflare R2
-- Gemini API
-- OpenRouter API
-
-### 3. Configure the Database
+### 3. Set Up the Database
 
 From the `server/` directory:
 
@@ -248,22 +286,17 @@ bunx prisma db push
 bun run dev
 ```
 
-### 5. Configure the Frontend
+### 5. Set Up the Frontend
 
 Open a separate terminal:
 
 ```bash
 cd client
 bun install
-```
-
-Create the frontend environment file:
-
-```bash
 cp .env.example .env.local
 ```
 
-Configure the backend API URL and any other variables listed in the template.
+Configure the frontend environment variables, including the backend API URL.
 
 ### 6. Start the Frontend
 
@@ -273,14 +306,12 @@ bun run dev
 
 The frontend and backend will now run locally in separate development servers.
 
-**Note:** The `.env.example` files contain configuration templates, not API credentials. Supply valid credentials for your own accounts. AI image and video generation may incur charges according to provider usage and pricing.
+**Note:** The environment templates contain variable names, not working credentials. Provide valid credentials for your own PostgreSQL, Cloudflare R2, Gemini, and OpenRouter accounts. AI generation may incur charges according to provider usage and pricing.
 
-## Documentation
+## Project Documentation
 
-For implementation details, refer to the documentation within each application:
-
-- **[Frontend Documentation](apps/client/client.md)** — Next.js application structure, pages, UI, and API integration.
-- **[Backend Documentation](apps/server/server.md)** — Express architecture, API endpoints, authentication, AI generation, database, and storage.
+- **[Frontend Documentation](apps/client/client.md)** — Frontend structure, application pages, UI components, and API integration.
+- **[Backend Documentation](apps/server/server.md)** — Backend architecture, API endpoints, authentication, AI generation, database, and storage.
 
 ---
 

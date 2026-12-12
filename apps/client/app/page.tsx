@@ -48,7 +48,9 @@ export default function Home() {
         </p>
         <div className="flex flex-wrap justify-center">
           <button className="bg-white text-black py-2 px-4 md:px-5 m-2 rounded-3xl cursor-pointer transition-colors duration-200 hover:bg-[#E5E1D8] focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:outline-2">
+             <Link href="/demo">
             Watch Demo
+             </Link>
           </button>
           <Link href="/signup">
             <button className="bg-accent text-black py-2 px-4 md:px-5 m-2 rounded-3xl cursor-pointer transition duration-200 hover:brightness-110 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:outline-2">

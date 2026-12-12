@@ -1,5 +1,5 @@
 {
-  "name": "fable-backend",
+  "name": "fable-server",
   "module": "server.ts",
   "type": "module",
   "private": true,
