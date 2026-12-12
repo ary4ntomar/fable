@@ -1,4 +1,4 @@
-# Fable — AI Avatar & Video Generation
+# Fable — Autonomous Media generation studio
 
 **Fable** is a full-stack AI application for creating personalized avatars and generating videos from them. Users upload a reference image, generate three professional avatar headshots, select a saved avatar, and turn it into a video using a text prompt.
 
@@ -279,8 +279,8 @@ The frontend and backend will now run locally in separate development servers.
 
 For implementation details, refer to the documentation within each application:
 
-- **[Frontend Documentation](client/client.md)** — Next.js application structure, pages, UI, and API integration.
-- **[Backend Documentation](server/server.md)** — Express architecture, API endpoints, authentication, AI generation, database, and storage.
+- **[Frontend Documentation](apps/client/client.md)** — Next.js application structure, pages, UI, and API integration.
+- **[Backend Documentation](apps/server/server.md)** — Express architecture, API endpoints, authentication, AI generation, database, and storage.
 
 ---
 
