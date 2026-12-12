@@ -2,41 +2,44 @@
 
 The backend server for **Fable**, an AI-powered avatar and video generation application.
 
-Fable's backend handles user authentication, avatar generation, video generation, database operations, and file storage. It connects the frontend to AI generation services, PostgreSQL, and Cloudflare R2.
+Fable's backend handles user authentication, avatar generation, video generation, database operations, and file storage. It connects the frontend to external AI generation services, PostgreSQL, and Cloudflare R2.
 
 ## Tech Stack
 
-- **Runtime:** Bun
+- **Runtime:** Node.js
 - **Language:** TypeScript
 - **Framework:** Express.js
 - **Database:** PostgreSQL
 - **ORM:** Prisma
 - **Authentication:** JWT (Access & Refresh Tokens), HTTP-only Cookies
+- **Password Hashing:** bcrypt
 - **Validation:** Zod
+- **File Uploads:** Multer
 - **File Storage:** Cloudflare R2
 - **AI Integration:** External AI services for image and video generation
 
 ## Project Structure
 
 ```text
-src/
-├── auth/           # Authentication and token handling
-├── config/         # Environment and application configuration
-├── database/       # Database connection
-├── middleware/     # Authentication and request middleware
-├── routes/         # API route definitions
-├── services/       # AI generation and storage operations
-├── validators/     # Request validation using Zod
-├── types/          # TypeScript type definitions
-└── server.ts       # Application entry point
-
-prisma/             # Database schema
-generated/          # Generated Prisma client
-.env                # Local environment variables
-.env.example        # Environment variable template
-prisma.config.ts    # Prisma configuration
-package.json        # Dependencies and scripts
-tsconfig.json       # TypeScript configuration
+server/
+├── src/
+│   ├── auth/           # Authentication and token handling
+│   ├── config/         # Environment and application configuration
+│   ├── database/       # Database connection
+│   ├── middleware/     # Authentication and file upload middleware
+│   ├── routes/         # API route definitions
+│   ├── services/       # AI generation and storage operations
+│   ├── validators/     # Request validation using Zod
+│   ├── types/          # TypeScript type definitions
+│   └── server.ts       # Application entry point
+│
+├── prisma/             # Database schema
+├── generated/          # Generated Prisma client
+├── .env                # Local environment variables
+├── .env.example        # Environment variable template
+├── prisma.config.ts    # Prisma configuration
+├── package.json        # Dependencies and scripts
+└── tsconfig.json       # TypeScript configuration
 ```
 
 ### Folder Responsibilities
@@ -44,13 +47,13 @@ tsconfig.json       # TypeScript configuration
 | Folder / File | Responsibility |
 |---|---|
 | `server.ts` | Initializes the Express application and starts the server |
-| `auth/` | Handles authentication-related logic and token management |
+| `auth/` | Handles authentication and token management |
 | `config/` | Loads and validates application configuration |
 | `database/` | Manages the PostgreSQL database connection |
-| `prisma/` | Contains the database schema and models |
-| `middleware/` | Handles authentication and other request-level operations |
+| `prisma/` | Defines database models and relationships |
+| `middleware/` | Handles authentication and file uploads using Multer |
 | `routes/` | Defines API endpoints called by the frontend |
-| `services/` | Contains avatar generation, video generation, and Cloudflare R2 operations |
+| `services/` | Handles AI generation and Cloudflare R2 operations |
 | `validators/` | Validates incoming request data using Zod |
 | `types/` | Contains reusable TypeScript types |
 | `generated/` | Contains generated Prisma client code |
@@ -78,17 +81,17 @@ The backend exposes the following API endpoints:
 Fable uses JWT-based authentication with access and refresh tokens.
 
 1. A user submits their credentials through the frontend.
-2. The backend validates the incoming data.
-3. Passwords are handled using bcrypt.
+2. Zod validates the incoming data.
+3. Passwords are hashed and verified using bcrypt.
 4. After successful authentication, access and refresh tokens are issued through HTTP-only cookies.
-5. Authentication middleware verifies the user's access token before allowing access to protected routes.
+5. Authentication middleware verifies the access token before allowing access to protected routes.
 
 ### 2. Refreshing Authentication Tokens
 
-1. When the access token expires, the frontend can request a new one through the refresh endpoint.
+1. When the access token expires, the frontend sends a request to the refresh endpoint.
 2. The backend verifies the refresh token.
 3. If valid, a new access token is issued.
-4. The frontend can continue making authenticated requests without requiring the user to sign in again.
+4. The user can continue making authenticated requests without signing in again.
 
 ### 3. Logging Out
 
@@ -101,7 +104,7 @@ Fable uses JWT-based authentication with access and refresh tokens.
 
 1. An authenticated user submits an avatar name and a reference image.
 2. Authentication middleware verifies the user.
-3. The uploaded image is processed by the upload middleware.
+3. Multer processes the uploaded image.
 4. The original image is uploaded to Cloudflare R2.
 5. The image generation service uses the reference image to generate AI avatar images.
 6. Generated images are uploaded to Cloudflare R2.
@@ -136,74 +139,15 @@ Fable uses JWT-based authentication with access and refresh tokens.
 
 ## File Storage: Cloudflare R2 & Signed URLs
 
-Fable uses Cloudflare R2 to store uploaded images, generated avatar images, and generated videos.
+Fable uses Cloudflare R2 to store uploaded reference images, generated avatar images, and generated videos.
 
-Instead of storing the actual files inside PostgreSQL, the database stores references to the files in object storage.
+Instead of storing the actual media files inside PostgreSQL, the database stores references to the files in object storage.
 
 When the frontend needs to access a stored file, the backend generates a **signed URL**.
 
-Signed URLs provide temporary access to private files without making the underlying storage publicly accessible.
+Signed URLs provide temporary access to stored files without requiring the underlying objects to be publicly accessible.
 
-This approach separates file storage from database operations and allows the frontend to access generated media directly through temporary links.
-
-## Getting Started
-
-### Prerequisites
-
-- Bun
-- pnpm
-- PostgreSQL database
-- Cloudflare R2 credentials
-- Required AI service API credentials
-
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-cd <backend-directory>
-```
-
-### 2. Install Dependencies
-
-```bash
-pnpm install
-```
-
-### 3. Configure Environment Variables
-
-Create a `.env` file using `.env.example` as a reference.
-
-Add the required database connection, authentication, Cloudflare R2, and AI service credentials.
-
-Keep your `.env` file private. Never commit real secrets to GitHub.
-
-### 4. Generate Prisma Client
-
-```bash
-npx prisma generate
-```
-
-### 5. Sync the Database Schema
-
-```bash
-npx prisma db push
-```
-
-### 6. Start the Development Server
-
-```bash
-pnpm dev
-```
-
-The backend is now ready to receive API requests.
-
-## Notes
-
-- Authentication is required for protected avatar and video operations.
-- User-generated media is stored in Cloudflare R2.
-- PostgreSQL stores application records and relationships.
-- Prisma is used for database queries and schema management.
-- Signed URLs provide temporary access to stored media.
+This approach separates file storage from database operations and allows the frontend to access generated media through temporary links.
 
 ---
 
